@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PRIM photobooth</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fahkwang:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Krub:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pridi:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Taviraj:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=K2D:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"TypeThai";src:url("typewriter.ttf"),url("typewriter.otf"),url("typewriter.woff2")}
+:root{--red:#b3141a;--red-dark:#5a070b;--paper:#f3f0ea;--ink:#1c1a19;--gold:#e9c46a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{background:repeating-linear-gradient(90deg,#c1181e 0 3px,#4a0508 3px 5px);color:var(--paper);font-family:"TypeThai","Special Elite","IBM Plex Sans Thai Looped","Courier New",ui-monospace,monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 40% 30%,transparent 30%,rgba(0,0,0,.55) 100%)}
+main{position:relative;z-index:1;width:100%;max-width:700px;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center}
+.stage{position:relative;width:100%;max-width:540px;aspect-ratio:1/1.05;margin:12px 0 20px}
+.cd{position:absolute;right:-30%;top:1%;width:86%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,#fafafa,#d7d9de,#f4f0f5,#c9cdd6,#fbfbfb,#d9d3dc,#f6f6f6,#cfd3da,#fafafa);box-shadow:0 14px 40px rgba(0,0,0,.5);animation:spin 9s linear infinite}
+.cd::before{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle,#c1181e 0 18%,#f4f4f4 19% 30%,#2a2a2e 31% 62%,#e8e8ec 63%);}
+.cd::after{content:"";position:absolute;inset:44%;border-radius:50%;background:#7a0a0f;box-shadow:inset 0 0 6px rgba(0,0,0,.6)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.polaroid{position:absolute;left:0;top:4%;width:72%;background:var(--paper);padding:3.5% 3.5% 0;transform:rotate(-3deg);box-shadow:0 18px 38px rgba(0,0,0,.55);color:var(--ink)}
+.frame{position:relative;width:100%;aspect-ratio:1;background:#111;overflow:hidden}
+.frame video,.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame video{transform:scaleX(-1) scale(var(--z,1))}
+.frame img{display:none}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:14px;line-height:1.5;color:#ddd}
+.count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:96px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.7)}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .35s ease-out}
+@keyframes fl{from{opacity:.95}to{opacity:0}}
+.label{display:flex;justify-content:space-between;padding:12px 4px 14px;font-size:11px;letter-spacing:.06em;color:#8a847c}
+.caption{font-size:clamp(15px,4.6vw,20px);font-weight:700;letter-spacing:.02em;text-align:center;margin:0 0 12px;width:100%;max-width:430px}
+input.caption-in{background:transparent;border:0;border-bottom:1px dashed rgba(243,240,234,.4);color:var(--paper);font:inherit;font-size:clamp(18px,4.8vw,24px);text-align:center;width:100%;max-width:540px;padding:4px 0;margin-bottom:14px}
+input.caption-in:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.dashes{display:flex;gap:10px;margin-bottom:22px}
+.dash{width:48px;height:12px;padding:0;border:0;background:transparent;cursor:pointer;position:relative}
+.dash::after{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:rgba(243,240,234,.28)}
+.dash.full::after{background:var(--gold)}
+.dash.cur::after{height:4px;top:4px;background:#fff}
+.dash:focus-visible{outline:2px solid var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button.btn,label.btn{font:inherit;font-size:15px;padding:12px 20px;border:2px solid var(--paper);background:transparent;color:var(--paper);cursor:pointer;border-radius:2px;min-height:44px}
+button.btn:hover,label.btn:hover{background:rgba(243,240,234,.12)}
+button.primary{background:var(--paper);color:var(--red-dark)}
+button.primary:hover{background:#fff}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{margin-top:18px;font-size:12px;opacity:.7;text-align:center;max-width:380px;line-height:1.6}
+a.btn{font:inherit;font-size:15px;padding:12px 20px;border:2px solid var(--paper);color:var(--paper);text-decoration:none;border-radius:2px;min-height:44px;display:inline-flex;align-items:center}
+a.btn:hover{background:rgba(243,240,234,.12)}
+.track{margin-top:10px;font-size:12px;opacity:.8;text-align:center;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results{list-style:none;margin:10px 0 0;padding:0;width:100%;max-width:380px}
+.results li{margin:4px 0}
+.results .muted{opacity:.75;font-size:13px;text-align:center}
+button.song{width:100%;text-align:left;font:inherit;font-size:13px;color:var(--paper);background:rgba(0,0,0,.35);border:1px solid rgba(243,240,234,.35);padding:10px 12px;cursor:pointer;min-height:44px}
+button.song:hover{background:rgba(0,0,0,.55)}
+.cd .art{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:none;z-index:0}
+.cd.has-art .art{display:block}
+.cd .dt{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
+.cd .dt text{font-family:inherit;font-size:9px;font-weight:700;fill:#1c1a19;stroke:#fff;stroke-width:2.4px;paint-order:stroke;stroke-linejoin:round}
+.cd::before,.cd::after{z-index:2}
+.cd.has-art::before{inset:34%;background:rgba(245,245,247,.92)}
+.cd.has-art::after{inset:44%;background:#7a0a0f}
+#panel{display:flex;flex-direction:column;align-items:center;width:100%}
+#panel.off{display:none}
+.tog{position:fixed;z-index:5;font:inherit;font-size:13px;padding:8px 14px;border:2px solid var(--paper);background:rgba(0,0,0,.45);color:var(--paper);cursor:pointer;border-radius:2px;min-height:40px}
+.tog:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#toggle{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
+#shutter{left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:12px 26px;background:var(--paper);color:var(--red-dark);font-size:15px}
+body{text-shadow:0 0 .5px rgba(243,240,234,.55)}
+.polaroid{text-shadow:0 0 .5px rgba(28,26,25,.45)}
+select.btn{font:inherit;font-size:15px;padding:10px 12px;border:2px solid var(--paper);background:rgba(0,0,0,.4);color:var(--paper);min-height:44px;border-radius:2px;cursor:pointer}
+select.btn option{color:#111;background:#fff}
+.kbar{width:100%;max-width:540px;height:3px;background:rgba(243,240,234,.2);margin:-8px 0 14px}
+.kbar i{display:block;height:100%;width:0;background:var(--gold)}
+.sumbtn{display:block;text-align:center;cursor:pointer;font-size:15px;padding:12px 20px;border:2px solid var(--paper);border-radius:2px;min-height:44px;list-style:none}
+.sumbtn::-webkit-details-marker{display:none}
+.sumbtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+textarea#lyr{width:100%;background:rgba(0,0,0,.35);color:var(--paper);border:2px solid var(--paper);font:inherit;font-size:14px;padding:10px;margin-top:10px;border-radius:2px;resize:vertical}
+textarea#lyr:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lyc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:-6px 0 14px}
+.mini[hidden]{display:none}
+select.mini{max-width:220px;background:rgba(0,0,0,.35)}
+select.mini option{color:#111;background:#fff}
+.lyc[hidden]{display:none}
+.mini{font:inherit;font-size:12px;padding:4px 12px;border:1px solid rgba(243,240,234,.5);background:transparent;color:var(--paper);cursor:pointer;border-radius:2px;min-height:30px}
+.mini:hover{background:rgba(243,240,234,.12)}
+.mini:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input.caption-in::placeholder{color:rgba(243,240,234,.35)}
+#ytbox{position:fixed;left:-9999px;top:0;width:320px;height:200px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.cd{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage">
+    <div class="cd" id="cd" aria-hidden="true">
+      <img class="art" id="art" alt="">
+      <svg class="dt" viewBox="0 0 200 200"><defs>
+        <path id="r1" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/>
+        <path id="r2" d="M100,100 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0"/></defs>
+        <text><textPath id="tt" href="#r1"></textPath></text>
+        <text><textPath id="ta" href="#r2"></textPath></text></svg>
+    </div>
+    <div class="polaroid">
+      <div class="frame">
+        <video id="v" autoplay playsinline muted></video>
+        <img id="shot" alt="รูปที่ถ่าย">
+        <div class="msg" id="msg">กด “เปิดกล้อง” ก่อน แล้วกด “ถ่าย 4 รูป”</div>
+        <div class="count" id="count" aria-live="assertive"></div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <div class="label"><span>PRIM photobooth</span><span id="stamp"></span></div>
+    </div>
+  </div>
+
+  <input class="caption-in" id="cap" value="" placeholder="ข้อความ / เนื้อเพลง" maxlength="90" aria-label="ข้อความใต้รูป">
+  <div class="kbar"><i id="kbar"></i></div>
+  <div class="lyc" id="lyc" hidden>
+    <button class="mini" id="lprev" aria-label="บรรทัดก่อนหน้า">◀</button>
+    <button class="mini" id="lton">เนื้อเพลง: เปิด</button>
+    <button class="mini" id="lnext" aria-label="บรรทัดถัดไป">▶</button>
+    <select class="mini" id="lsel" hidden aria-label="เลือกบรรทัดที่ได้ยินตอนนี้"></select>
+  </div>
+  <div class="dashes" id="dashes" role="group" aria-label="รูปที่ถ่ายแล้ว"></div>
+
+  <div id="panel">
+  <div class="row">
+    <button class="btn primary" id="cam">เปิดกล้อง</button>
+    <button class="btn" id="go">ถ่าย 4 รูป</button>
+    <button class="btn" id="dl" disabled>ดาวน์โหลดรูป</button>
+    <button class="btn" id="strip" disabled>ดาวน์โหลดแถบ 4 รูป</button>
+    <button class="btn" id="replay" disabled>เล่นรูปซ้ำ</button>
+    <button class="btn" id="vid" disabled>บันทึกวิดีโอ</button>
+    <button class="btn" id="reset" disabled>เริ่มใหม่</button>
+    <button class="btn" id="newtab" hidden>เปิดในแท็บใหม่</button>
+    <label class="btn" id="upl" for="file">ถ่ายด้วยกล้องเครื่อง</label>
+    <input type="file" id="file" accept="image/*" capture="user" hidden>
+    <label class="btn" for="file2">เลือกรูปจากเครื่อง</label>
+    <input type="file" id="file2" accept="image/*" hidden>
+  </div>
+  <div class="row" style="margin-top:16px">
+    <label class="btn" for="song">🎵 เลือกเพลง</label>
+    <input type="file" id="song" accept="audio/*" hidden>
+    <button class="btn" id="play" disabled>เล่น</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <input class="caption-in" id="q" placeholder="พิมพ์ชื่อเพลงหรือศิลปิน" style="margin:0;max-width:240px" aria-label="ค้นหาเพลง">
+    <button class="btn" id="srch">ค้นหาเพลง</button>
+  </div>
+  <ul class="results" id="results"></ul>
+  <div class="row" style="margin-top:12px">
+    <input class="caption-in" id="yturl" placeholder="วางลิงก์ YouTube เพื่อเล่นเต็มเพลง" style="margin:0;max-width:290px" aria-label="ลิงก์ YouTube">
+    <button class="btn" id="ytgo">เล่น</button>
+    <a class="btn" id="ytsearch" target="_blank" rel="noopener">ค้นใน YouTube</a>
+  </div>
+  <div class="track" id="track">ค้นหาเพลงด้านบน หรือเลือกไฟล์เพลงจากเครื่อง</div>
+  <div class="row" style="margin-top:14px">
+    <label for="zoom" style="font-size:14px">ซูมกล้อง</label>
+    <input type="range" id="zoom" min="1" max="2.5" step="0.05" value="1" style="width:200px;accent-color:#e9c46a">
+    <span id="zv" style="font-size:14px;min-width:3em">1.0x</span>
+  </div>
+  <div class="row" style="margin-top:6px"><label style="font-size:13px;opacity:.85"><input type="checkbox" id="flipcam" checked> พลิกซ้าย-ขวารูปจาก “ถ่ายด้วยกล้องเครื่อง”</label></div>
+  <div class="row" style="margin-top:16px">
+    <label for="thfont" style="font-size:14px">ฟอนต์ไทย</label>
+    <select class="btn" id="thfont">
+      <option value="IBM Plex Sans Thai Looped">IBM Plex Thai (หัวกลม)</option>
+      <option value="Sarabun">Sarabun (หัวตัด)</option>
+      <option value="Fahkwang">Fahkwang</option>
+      <option value="Krub">Krub</option>
+      <option value="K2D">K2D</option>
+      <option value="Pridi">Pridi (มีหัว เชิงหนา)</option>
+      <option value="Taviraj">Taviraj (มีเชิง)</option>
+      <option value="Noto Serif Thai">Noto Serif Thai (มีเชิง)</option>
+    </select>
+  </div>
+  <p class="hint">ถ่ายได้ 4 รูป กดขีดด้านบนเพื่อดูรูปแต่ละใบ รูปทั้งหมดอยู่ในเครื่องคุณเท่านั้น</p>
+</div>
+</main>
+<button class="tog" id="toggle" aria-controls="panel">ซ่อนเมนู</button>
+<button class="tog" id="shutter" hidden>ถ่าย 4 รูป</button>
+
+<script>
+(function(){
+  var v=document.getElementById('v'),shot=document.getElementById('shot'),msg=document.getElementById('msg'),
+      cnt=document.getElementById('count'),flash=document.getElementById('flash'),cap=document.getElementById('cap'),
+      go=document.getElementById('go'),dl=document.getElementById('dl'),reset=document.getElementById('reset'),
+      dashes=document.getElementById('dashes'),upl=document.getElementById('upl'),file=document.getElementById('file'),
+      stampEl=document.getElementById('stamp');
+  var MAX=4,shots=[],clips=[],cur=-1,stream=null,busy=false,zoom=1;
+  var d=new Date();stampEl.textContent=('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+String(d.getFullYear()).slice(2);
+
+  function drawDashes(){
+    dashes.innerHTML='';
+    for(var i=0;i<MAX;i++){
+      var b=document.createElement('button');
+      b.className='dash'+(i<shots.length?' full':'')+(i===cur?' cur':'');
+      b.setAttribute('aria-label','รูปที่ '+(i+1));
+      b.disabled=i>=shots.length;
+      (function(i){b.onclick=function(){stopSlide();view(i)}})(i);
+      dashes.appendChild(b);
+    }
+    dl.disabled=cur<0;reset.disabled=shots.length===0;document.getElementById('strip').disabled=shots.length===0;document.getElementById('replay').disabled=shots.length<2;document.getElementById('vid').disabled=shots.length===0;
+  }
+  function view(i){
+    cur=i;
+    if(i<0){shot.style.display='none';if(stream)v.style.display='block'}
+    else{shot.src=shots[i];shot.style.display='block'}
+    drawDashes();
+  }
+  function gray(c){
+    var w=c.width,h=c.height,x=c.getContext('2d'),im=x.getImageData(0,0,w,h),p=im.data;
+    var K=6.8,C=.47,sg=function(t){return 1/(1+Math.exp(-K*(t-C)))},s0=sg(0),s1=sg(1),lut=new Float32Array(256);
+    for(var k=0;k<256;k++){var t=Math.pow(k/255,.9);lut[k]=((sg(t)-s0)/(s1-s0))*255}
+    for(var i=0;i<p.length;i+=4){
+      var L=(.3*p[i]+.59*p[i+1]+.11*p[i+2])|0;
+      var v=lut[L],m=1-Math.abs(v-128)/128;
+      v+=(Math.random()-.5)*(10+16*m);
+      v=v<0?0:v>255?255:v;
+      p[i]=p[i+1]=p[i+2]=v;
+    }
+    x.putImageData(im,0,0);
+    try{
+      var t2=document.createElement('canvas');t2.width=w;t2.height=h;
+      var tx=t2.getContext('2d');
+      if('filter' in tx){
+        tx.filter='blur(10px)';tx.drawImage(c,0,0);
+        x.save();x.globalCompositeOperation='screen';x.globalAlpha=.14;x.drawImage(t2,0,0);x.restore();
+      }
+    }catch(e){}
+    var gr=x.createRadialGradient(w/2,h/2,w*.4,w/2,h/2,w*.8);
+    gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.3)');
+    x.fillStyle=gr;x.fillRect(0,0,w,h);
+  }
+  function square(src,w,h,mirror){
+    var z=(src===v)?zoom:1,s=Math.min(w,h)/z,c=document.createElement('canvas');c.width=c.height=900;
+    var x=c.getContext('2d');
+    if(mirror){x.translate(900,0);x.scale(-1,1)}
+    x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,900,900);
+    gray(c);return c.toDataURL('image/jpeg',.92);
+  }
+  function addShot(url,clip){
+    if(shots.length>=MAX){shots.shift();clips.shift()}
+    shots.push(url);clips.push(clip||null);view(shots.length-1);
+  }
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  async function snap(secs){
+    if(busy)return;busy=true;go.disabled=true;stopSlide();
+    try{
+      shot.style.display='none';v.style.display='block';cur=-1;drawDashes();
+      var rec=null,chunks=[],rt0=0,z0=zoom;
+      try{
+        if(stream&&window.MediaRecorder){
+          var mt0=pickMime();
+          rec=new MediaRecorder(stream,mt0?{mimeType:mt0,videoBitsPerSecond:2500000}:undefined);
+          rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+          rec.start();rt0=performance.now();
+        }
+      }catch(e){rec=null}
+      cnt.style.display='flex';
+      for(var n=secs||3;n>0;n--){cnt.textContent=n;await wait(750)}
+      cnt.style.display='none';
+      flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go');
+      var stillUrl=square(v,v.videoWidth,v.videoHeight,true),clip=null;
+      if(rec){
+        try{
+          await new Promise(function(r){rec.onstop=r;rec.stop()});
+          clip={blob:new Blob(chunks,{type:rec.mimeType||'video/webm'}),dur:performance.now()-rt0,zoom:z0};
+        }catch(e){clip=null}
+      }
+      addShot(stillUrl,clip);
+    }catch(e){
+      cnt.style.display='none';msg.style.display='flex';msg.textContent='ถ่ายไม่สำเร็จ: '+(e&&e.message||e);
+    }finally{
+      busy=false;go.disabled=false;go.textContent='ถ่าย 4 รูป';
+    }
+  }
+  async function start(noSnap){
+    if(stream){if(!noSnap)snap();return}
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1080},height:{ideal:1080}},audio:false});
+      v.srcObject=stream;await v.play();msg.style.display='none';go.textContent='ถ่าย 4 รูป';
+      document.getElementById('cam').textContent='ปิดกล้อง';
+      if(!noSnap)snap();
+    }catch(e){
+      msg.textContent='เปิดกล้องไม่ได้ ('+(e&&e.name||'error')+') ตรวจสิทธิ์กล้องของ Chrome (ไอคอนที่แถบที่อยู่) และ System Settings > Privacy & Security > Camera';
+      var nt=document.getElementById('newtab');nt.hidden=false;nt.onclick=function(){window.open(location.href,'_blank')};
+      upl.hidden=false;
+    }
+  }
+  go.onclick=start;
+  var onPick=function(){
+    var inp=this;var f=inp.files[0];if(!f)return;
+    var img=new Image();
+    var mir=(inp.id==='file')&&document.getElementById('flipcam').checked;
+    img.onload=function(){msg.style.display='none';addShot(square(img,img.naturalWidth||img.width,img.naturalHeight||img.height,mir))};
+    img.src=URL.createObjectURL(f);inp.value='';
+  };
+  file.onchange=onPick;document.getElementById('file2').onchange=onPick;
+  reset.onclick=function(){stopSlide();shots=[];clips=[];view(-1)};
+
+  function wrapDownload(){
+    var url=shots[cur];if(!url)return;
+    var img=new Image();
+    img.onload=async function(){
+      await loadFont('0123456789.');
+      var W=720,H=800,c=document.createElement('canvas');c.width=W;c.height=H;
+      var x=c.getContext('2d');
+      x.fillStyle='#f3f0ea';x.fillRect(0,0,W,H);
+      x.drawImage(img,30,30,660,660);
+      x.fillStyle='#8a847c';x.font='16px '+FF();x.textAlign='right';x.fillText(todayStr(),686,742);
+      c.toBlob(function(b){
+        var a=document.createElement('a');a.href=URL.createObjectURL(b);
+        a.download='prim-photobooth-'+(cur+1)+'.png';
+        document.body.appendChild(a);a.click();a.remove();
+      },'image/png');
+    };
+    img.src=url;
+  }
+  function todayStr(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+String(d.getFullYear()).slice(2)}
+
+  /* ---------- synced lyrics (LRCLIB) ---------- */
+  var Ly={lines:[],offset:0,on:false,i:-2,iv:null,seq:0,synced:true,base:cap.value};
+  var kbar=document.getElementById('kbar'),lyc=document.getElementById('lyc'),lton=document.getElementById('lton'),lsel=document.getElementById('lsel');
+  cap.addEventListener('input',function(){Ly.base=cap.value});
+  function enc(x){return encodeURIComponent(x||'')}
+  function norm(x){return (x||'').toLowerCase().replace(/[^a-z0-9\u0e00-\u0e7f]+/g,'')}
+  function cleanTitle(t){return (t||'').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').replace(/\s+-\s+.*$/,'').trim()}
+  function firstArtist(a){return (a||'').split(/\s*(?:,|&|\bfeat\.?\b|\bft\.?\b)\s*/i)[0].trim()}
+  function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60);return ('0'+m).slice(-2)+':'+('0'+s).slice(-2)}
+  function parseLrc(txt){
+    var out=[];
+    (txt||'').split('\n').forEach(function(raw){
+      var re=/\[(\d+):(\d+(?:\.\d+)?)\]/g,m,ts=[];
+      while((m=re.exec(raw)))ts.push(parseInt(m[1],10)*60+parseFloat(m[2]));
+      if(!ts.length)return;
+      var tx=raw.replace(/\[[^\]]*\]/g,'').trim();
+      ts.forEach(function(t){out.push({t:t,text:tx||'♪'})});
+    });
+    out.sort(function(a,b){return a.t-b.t});
+    return out;
+  }
+  async function lrcSearch(params){
+    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},9000);
+    try{
+      var r=await fetch('https://lrclib.net/api/search?'+params,{signal:ctl.signal});
+      if(!r.ok)return [];
+      return await r.json();
+    }finally{clearTimeout(to)}
+  }
+  function lyStop(clear){
+    clearInterval(Ly.iv);Ly.on=false;Ly.i=-2;kbar.style.width='0';
+    cap.value=Ly.base;
+    if(clear){Ly.lines=[];lyc.hidden=true;lsel.hidden=true}
+    lton.textContent='เนื้อเพลง: ปิด';
+  }
+  function lyStart(){
+    clearInterval(Ly.iv);Ly.on=true;Ly.i=-2;lyc.hidden=false;
+    lton.textContent='เนื้อเพลง: เปิด';
+    Ly.iv=setInterval(lyTick,100);lyTick();
+  }
+  function lyTick(){
+    var L=Ly.lines;if(!L.length||!Ly.synced)return;
+    var t=curT()+Ly.offset,i=-1;
+    for(var j=0;j<L.length;j++){if(L[j].t<=t)i=j;else break}
+    var text,a,b;
+    if(i<0){text=Ly.base;a=0;b=L[0].t}else{text=L[i].text;a=L[i].t;b=L[i+1]?L[i+1].t:a+4}
+    if(i!==Ly.i){Ly.i=i;cap.value=text}
+    var p=b>a?(t-a)/(b-a):0;p=p<0?0:p>1?1:p;
+    kbar.style.width=(p*100)+'%';
+  }
+  function lySetLine(n){
+    var L=Ly.lines;if(!L.length)return;
+    n=Math.max(0,Math.min(L.length-1,n));
+    Ly.offset=L[n].t-curT()+0.05;
+    Ly.synced=true;Ly.i=-2;
+    if(!Ly.on)lyStart();
+    lyTick();
+  }
+  function lyNudge(d){
+    if(!Ly.lines.length)return;
+    var cur=Ly.synced?(Ly.i<0?0:Ly.i):-1;
+    lySetLine(cur+d);
+  }
+  async function findLyrics(o){
+    var my=++Ly.seq;lyStop(true);
+    var st=document.getElementById('track'),base=st.textContent;
+    st.textContent=base+' · กำลังหาเนื้อเพลง…';
+    try{
+      var res=[];
+      if(o.track){
+        res=await lrcSearch('track_name='+enc(cleanTitle(o.track))+'&artist_name='+enc(firstArtist(o.artist)));
+        if(!res.length)res=await lrcSearch('q='+enc(cleanTitle(o.track)+' '+firstArtist(o.artist)));
+      }else{
+        res=await lrcSearch('q='+enc(o.q));
+        if(!res.length&&o.q2)res=await lrcSearch('q='+enc(o.q2));
+      }
+      if(my!==Ly.seq)return;
+      res=(res||[]).filter(function(r){return r&&r.syncedLyrics});
+      if(o.track){
+        var tn=norm(cleanTitle(o.track)),an=norm(firstArtist(o.artist));
+        res=res.filter(function(r){var n=norm(cleanTitle(r.trackName));return n&&tn&&(n===tn||n.indexOf(tn)>=0||tn.indexOf(n)>=0)});
+        res.forEach(function(r){var a=norm(r.artistName);r._s=((an&&a&&(a.indexOf(an)>=0||an.indexOf(a)>=0))?0:100)+(o.dur?Math.abs((r.duration||0)-o.dur):0)});
+        res.sort(function(a,b){return a._s-b._s});
+      }else if(o.dur){
+        res.sort(function(a,b){return Math.abs(a.duration-o.dur)-Math.abs(b.duration-o.dur)});
+      }
+      var lines=res.length?parseLrc(res[0].syncedLyrics):[];
+      if(!o.preview&&o.dur&&res.length&&Math.abs(res[0].duration-o.dur)>8)lines=[];
+      if(!lines.length){st.textContent=base+' · ไม่พบเนื้อเพลงที่ตรงกับเพลงนี้';return}
+      var hit=res[0];
+      Ly.lines=lines;Ly.offset=0;Ly.synced=!o.preview;
+      lsel.innerHTML='<option value="">เลือกบรรทัดที่ได้ยินตอนนี้…</option>';
+      if(o.preview){
+        lines.forEach(function(l,idx){var op=document.createElement('option');op.value=idx;op.textContent=fmt(l.t)+'  '+l.text.slice(0,34);lsel.appendChild(op)});
+      }
+      lsel.hidden=!o.preview;
+      lyStart();
+      st.textContent=base+' · เจอเนื้อเพลง: '+hit.trackName+' – '+hit.artistName+(o.preview?' · เลือกบรรทัดที่ได้ยินจากเมนูใต้ข้อความ':'');
+    }catch(e){
+      if(my===Ly.seq)st.textContent=base+' · หาเนื้อเพลงไม่ได้ (เช็กอินเทอร์เน็ต)';
+    }
+  }
+  lsel.onchange=function(){var n=parseInt(lsel.value,10);if(!isNaN(n))lySetLine(n);lsel.value=''};
+  document.getElementById('lprev').onclick=function(){lyNudge(-1)};
+  document.getElementById('lnext').onclick=function(){lyNudge(1)};
+  lton.onclick=function(){
+    if(Ly.on){clearInterval(Ly.iv);Ly.on=false;Ly.i=-2;kbar.style.width='0';cap.value=Ly.base;lton.textContent='เนื้อเพลง: ปิด'}
+    else if(Ly.lines.length)lyStart();
+  };
+
+  /* ---------- YouTube full-length playback ---------- */
+  var ytP=null,ytReady=false,ytMode=false,ytApiLoading=false,ytPending=null,ytId='',ytMetaFor='';
+  function curT(){
+    if(ytMode&&ytP&&ytReady){try{return ytP.getCurrentTime()||0}catch(e){}}
+    return audio.currentTime;
+  }
+  function trackMsg(m){document.getElementById('track').textContent=m}
+  function ytOff(){ytMode=false;try{if(ytP&&ytReady)ytP.pauseVideo()}catch(e){}}
+  function parseYtId(u){
+    u=(u||'').trim();
+    var m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+    if(m)return m[1];
+    return /^[A-Za-z0-9_-]{11}$/.test(u)?u:null;
+  }
+  function ytClean(title,author){
+    var t=(title||'')
+      .replace(/[\(\[【『「][^\)\]】』」]*(official|mv|m\/v|music video|lyric|audio|video|visualizer|hd|4k|เอ็มวี|เนื้อเพลง)[^\)\]】』」]*[\)\]】』」]/ig,'')
+      .replace(/\b(official\s*(music\s*)?(video|audio|mv)|lyrics?\s*video|mv)\b/ig,'')
+      .replace(/\s{2,}/g,' ').trim();
+    var artist=(author||'').replace(/\s*-\s*topic$/i,'').replace(/vevo$/i,'').trim();
+    var title2=t,parts=t.split(/\s+[-–—|]\s+/);
+    if(parts.length>=2){artist=parts[0].trim();title2=parts.slice(1).join(' ').trim()}
+    title2=title2.replace(/["“”]/g,'').trim();
+    return {title:title2,artist:artist,q:(artist+' '+title2).trim(),q2:title2};
+  }
+  function ytLoadApi(cb){
+    if(window.YT&&YT.Player){cb();return}
+    ytPending=cb;
+    if(ytApiLoading)return;
+    ytApiLoading=true;
+    window.onYouTubeIframeAPIReady=function(){var f=ytPending;ytPending=null;if(f)f()};
+    var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
+    sc.onerror=function(){ytApiLoading=false;trackMsg('โหลดตัวเล่น YouTube ไม่ได้ (เช็กอินเทอร์เน็ต)')};
+    document.head.appendChild(sc);
+  }
+  function ytMeta(){
+    try{
+      var d=ytP.getVideoData(),dur=ytP.getDuration(),c=ytClean(d.title,d.author);
+      setDisc(c.title||d.title,c.artist,'https://i.ytimg.com/vi/'+ytId+'/mqdefault.jpg');
+      trackMsg('♪ '+(d.title||'YouTube'));
+      findLyrics({q:c.q,q2:c.q2,dur:dur,preview:false});
+    }catch(e){}
+  }
+  function ytState(e){
+    var st=e.data;
+    if(st===1){
+      play.textContent='หยุด';play.disabled=false;
+      if(ytMetaFor!==ytId){ytMetaFor=ytId;ytMeta()}
+    }else if(st===2){play.textContent='เล่น'}
+    else if(st===0){try{ytP.seekTo(0);ytP.playVideo()}catch(x){}}
+  }
+  function ytStart(id){
+    audio.pause();ytMode=true;ytId=id;ytMetaFor='';
+    trackMsg('กำลังโหลดเพลงจาก YouTube…');
+    ytLoadApi(function(){
+      if(!ytP){
+        var host=document.createElement('div');host.id='ytbox';
+        var inner=document.createElement('div');inner.id='ytp';host.appendChild(inner);document.body.appendChild(host);
+        var pv={autoplay:1,playsinline:1,controls:0,rel:0};
+        if(location.protocol.indexOf('http')===0)pv.origin=location.origin;
+        ytP=new YT.Player('ytp',{width:320,height:200,videoId:id,playerVars:pv,events:{
+          onReady:function(e){ytReady=true;e.target.playVideo()},
+          onStateChange:ytState,
+          onError:function(e){trackMsg('เล่นวิดีโอนี้ไม่ได้ (รหัส '+e.data+') ถ้าเปิดจากไฟล์ในเครื่อง ให้ใช้ลิงก์ Vercel หรือลองลิงก์อื่น')}
+        }});
+      }else{ytP.loadVideoById(id)}
+    });
+  }
+  var yturl=document.getElementById('yturl'),ytsearch=document.getElementById('ytsearch');
+  function ytGo(){
+    var id=parseYtId(yturl.value);
+    if(!id){trackMsg('ลิงก์ YouTube ไม่ถูกต้อง ลองคัดลอกลิงก์จากแถบที่อยู่ใหม่');return}
+    ytStart(id);
+  }
+  document.getElementById('ytgo').onclick=ytGo;
+  yturl.onkeydown=function(e){if(e.key==='Enter')ytGo()};
+  function ytLink(){ytsearch.href='https://www.youtube.com/results?search_query='+encodeURIComponent((document.getElementById('q').value||'').trim())}
+  ytsearch.onclick=ytLink;ytLink();
+
+  /* ---------- video export ---------- */
+  function pickMime(){
+    if(!window.MediaRecorder)return '';
+    var t=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+    for(var i=0;i<t.length;i++){if(MediaRecorder.isTypeSupported(t[i]))return t[i]}
+    return '';
+  }
+  var LUT=null;
+  function mkLut(){
+    var K=6.8,C=.47,sg=function(t){return 1/(1+Math.exp(-K*(t-C)))},s0=sg(0),s1=sg(1);
+    LUT=new Float32Array(256);
+    for(var k=0;k<256;k++)LUT[k]=((sg(Math.pow(k/255,.9))-s0)/(s1-s0))*255;
+  }
+  function toneRect(x,cx,cy,cw,ch){
+    if(!LUT)mkLut();
+    var im=x.getImageData(cx,cy,cw,ch),p=im.data;
+    for(var i=0;i<p.length;i+=4){
+      var L=(.3*p[i]+.59*p[i+1]+.11*p[i+2])|0,g=LUT[L]+(Math.random()-.5)*14;
+      g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g;
+    }
+    x.putImageData(im,cx,cy);
+  }
+  function drawClipCell(x,vd,cx,cy,cw,ch){
+    var e=vd.v,vw=e.videoWidth,vh=e.videoHeight;if(!vw||!vh)return false;
+    var sh=Math.min(vw,vh)/vd.z,sw=sh*.8,sx=(vw-sw)/2,sy=(vh-sh)/2;
+    x.save();x.translate(cx+cw,cy);x.scale(-1,1);x.drawImage(e,sx,sy,sw,sh,0,0,cw,ch);x.restore();
+    toneRect(x,cx,cy,cw,ch);return true;
+  }
+  function cellPos(i){return {x:20+(i%2)*350,y:20+Math.floor(i/2)*432}}
+  async function makeVideo(){
+    var vb=document.getElementById('vid');
+    if(!shots.length||busy||running)return;
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
+      vb.textContent='เบราว์เซอร์นี้บันทึกวิดีโอไม่ได้';setTimeout(function(){vb.textContent='บันทึกวิดีโอ'},3000);return;
+    }
+    vb.disabled=true;vb.textContent='กำลังบันทึก…';stopSlide();
+    var urls=[];
+    try{
+      await loadFont('0123456789.');
+      var imgs=[],vids=[];
+      for(var q=0;q<4;q++){
+        imgs.push(shots[q]?await loadImg(shots[q]):null);
+        var cl=clips[q];
+        if(cl&&shots[q]){
+          var ve=document.createElement('video');ve.muted=true;ve.playsInline=true;ve.preload='auto';
+          var u=URL.createObjectURL(cl.blob);urls.push(u);ve.src=u;
+          await new Promise(function(r){ve.onloadeddata=r;ve.onerror=r;setTimeout(r,3000)});
+          vids.push({v:ve,dur:Math.min(cl.dur,5000),z:cl.zoom||1});
+        }else vids.push(null);
+      }
+      var W=720,H=900,c=document.createElement('canvas');c.width=W;c.height=H;
+      var x=c.getContext('2d',{willReadFrequently:true}),st2=c.captureStream(30);
+      try{
+        if(audio.src&&audio.src.indexOf('blob:')===0&&!audio.paused){
+          var cs=(audio.captureStream||audio.mozCaptureStream).call(audio);
+          cs.getAudioTracks().forEach(function(t){st2.addTrack(t)});
+        }
+      }catch(e){}
+      var mt=pickMime();
+      var rec=new MediaRecorder(st2,mt?{mimeType:mt,videoBitsPerSecond:5000000}:undefined);
+      var chunks=[];
+      rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+      var stopped=new Promise(function(r){rec.onstop=r});
+      var maxDur=0;vids.forEach(function(o){if(o&&o.dur>maxDur)maxDur=o.dur});
+      var total=maxDur+(maxDur?1800:3000);
+      function paint(el){
+        x.fillStyle='#050505';x.fillRect(0,0,W,H);
+        for(var i=0;i<4;i++){
+          var p=cellPos(i),ok=false;
+          if(el<maxDur&&vids[i])ok=drawClipCell(x,vids[i],p.x,p.y,330,412);
+          if(!ok){
+            if(imgs[i])x.drawImage(imgs[i],90,0,720,900,p.x,p.y,330,412);
+            else{x.fillStyle='#1a1a1a';x.fillRect(p.x,p.y,330,412)}
+          }
+        }
+        x.fillStyle='#bbb';x.font='16px '+FF();x.textAlign='center';x.fillText(todayStr(),W/2,888);
+      }
+      paint(0);rec.start();
+      vids.forEach(function(o){if(o){var pr=o.v.play();if(pr&&pr.catch)pr.catch(function(){})}});
+      var t0=performance.now();
+      await new Promise(function(done){
+        (function frame(){
+          var el=performance.now()-t0;
+          if(el>=total){done();return}
+          paint(el);requestAnimationFrame(frame);
+        })();
+      });
+      rec.stop();await stopped;
+      var blob=new Blob(chunks,{type:mt||'video/webm'});
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='prim-photobooth.'+(mt.indexOf('mp4')>=0?'mp4':'webm');
+      document.body.appendChild(a);a.click();a.remove();
+      vb.textContent='บันทึกวิดีโอ';
+    }catch(e){
+      vb.textContent='บันทึกวิดีโอไม่สำเร็จ';setTimeout(function(){vb.textContent='บันทึกวิดีโอ'},3000);
+    }
+    urls.forEach(function(u){setTimeout(function(){URL.revokeObjectURL(u)},5000)});
+    vb.disabled=shots.length===0;
+  }
+  document.getElementById('vid').onclick=makeVideo;
+
+  var slide=null;
+  function stopSlide(){
+    if(slide){clearInterval(slide);slide=null}
+    var rb=document.getElementById('replay');if(rb)rb.textContent='เล่นรูปซ้ำ';
+  }
+  function startSlide(){
+    stopSlide();if(shots.length<2)return;
+    var i=0;view(0);
+    document.getElementById('replay').textContent='หยุดเล่นซ้ำ';
+    slide=setInterval(function(){i=(i+1)%shots.length;view(i)},1000);
+  }
+  document.getElementById('replay').onclick=function(){if(slide)stopSlide();else startSlide()};
+  async function loadFont(txt){try{await document.fonts.load('400 40px '+FF(),txt)}catch(e){}}
+  function loadImg(u){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=u})}
+  async function stripDownload(){
+    if(!shots.length)return;
+    await loadFont('0123456789.');
+    var W=900,H=1150,c=document.createElement('canvas');c.width=W;c.height=H;
+    var x=c.getContext('2d');x.fillStyle='#050505';x.fillRect(0,0,W,H);
+    for(var i=0;i<4;i++){
+      var cx=40+(i%2)*420,cy=40+Math.floor(i/2)*520;
+      var im=shots[i]?await loadImg(shots[i]):null;
+      if(im)x.drawImage(im,90,0,720,900,cx,cy,400,500);
+      else{x.fillStyle='#1a1a1a';x.fillRect(cx,cy,400,500)}
+    }
+    x.fillStyle='#bbb';x.font='24px '+FF();x.textAlign='center';
+    x.fillText(todayStr(),W/2,1108);
+    c.toBlob(function(b){
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);
+      a.download='prim-photostrip.png';document.body.appendChild(a);a.click();a.remove();
+    },'image/png');
+  }
+  document.getElementById('strip').onclick=stripDownload;
+  dl.onclick=wrapDownload;
+  var running=false;
+  async function run4(){
+    if(running||busy)return;running=true;
+    try{
+      await start(true);
+      if(!stream)return;
+      shots=[];clips=[];view(-1);
+      for(var i=0;i<MAX;i++){await snap(3);await wait(900)}
+      startSlide();
+    }finally{running=false}
+  }
+  go.onclick=run4;
+  var cam=document.getElementById('cam');
+  cam.onclick=async function(){
+    if(busy||running)return;
+    if(stream){
+      stream.getTracks().forEach(function(t){t.stop()});stream=null;v.srcObject=null;
+      cam.textContent='เปิดกล้อง';
+      if(cur<0){msg.style.display='flex';msg.textContent='กล้องปิดอยู่ กด “เปิดกล้อง” เพื่อเปิดใหม่'}
+    }else{await start(true)}
+  };
+  var q=document.getElementById('q'),srch=document.getElementById('srch'),res=document.getElementById('results');
+  var zr=document.getElementById('zoom'),zv=document.getElementById('zv');
+  function setZoom(z){zoom=z;zr.value=z;zv.textContent=z.toFixed(1)+'x';v.style.setProperty('--z',z)}
+  zr.oninput=function(){setZoom(parseFloat(zr.value))};
+  setZoom(window.matchMedia&&matchMedia('(pointer:coarse)').matches?1.4:1);
+  function FF(){return getComputedStyle(document.body).fontFamily}
+  var thf=document.getElementById('thfont');
+  thf.onchange=function(){document.body.style.fontFamily='"TypeThai","Special Elite","'+thf.value+'","Courier New",monospace'};
+  function setDisc(title,artist,art){
+    var cd=document.getElementById('cd'),im=document.getElementById('art');
+    function cut(t,n){t=t||'';return t.length>n?t.slice(0,n-1)+'…':t}
+    document.getElementById('tt').textContent=cut(title,34);
+    document.getElementById('ta').textContent=cut(artist,28);
+    if(art){im.src=art.replace('100x100','600x600');cd.classList.add('has-art')}
+    else{cd.classList.remove('has-art')}
+  }
+  var panel=document.getElementById('panel'),tg=document.getElementById('toggle'),sh=document.getElementById('shutter');
+  function setPanel(show){panel.classList.toggle('off',!show);tg.textContent=show?'ซ่อนเมนู':'แสดงเมนู';sh.hidden=show}
+  tg.onclick=function(){setPanel(panel.classList.contains('off'))};
+  sh.onclick=function(){go.click()};
+  document.addEventListener('keydown',function(e){
+    if(e.target.tagName==='INPUT')return;
+    if(e.key==='h'||e.key==='H')tg.onclick();
+    if(e.key===' '&&panel.classList.contains('off')){e.preventDefault();go.click()}
+  });
+  function jsonp(url){
+    return new Promise(function(ok,no){
+      var cb='itn'+Date.now(),sc=document.createElement('script'),to;
+      function done(){clearTimeout(to);delete window[cb];sc.remove()}
+      window[cb]=function(d){done();ok(d)};
+      sc.onerror=function(){done();no(new Error('load'))};
+      to=setTimeout(function(){done();no(new Error('timeout'))},10000);
+      sc.src=url+'&callback='+cb;document.head.appendChild(sc);
+    });
+  }
+  async function search(){
+    var t=q.value.trim();if(!t)return;
+    res.innerHTML='<li class="muted">กำลังค้นหา…</li>';
+    try{
+      var j=await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=8&term='+encodeURIComponent(t));res.innerHTML='';
+      var n=0;
+      j.results.forEach(function(x){
+        if(!x.previewUrl)return;n++;
+        var li=document.createElement('li'),b=document.createElement('button');
+        b.className='song';b.textContent=x.trackName+' – '+x.artistName;
+        b.onclick=function(){
+          ytOff();audio.src=x.previewUrl;setDisc(x.trackName,x.artistName,x.artworkUrl100);setTimeout(function(){findLyrics({track:x.trackName,artist:x.artistName,dur:(x.trackTimeMillis||0)/1000,preview:true})},0);track.textContent='♪ '+x.trackName+' – '+x.artistName+' (ตัวอย่าง 30 วินาที เล่นวน)';
+          play.disabled=false;
+          audio.play().then(function(){play.textContent='หยุด'}).catch(function(){play.textContent='เล่น'});
+        };
+        li.appendChild(b);res.appendChild(li);
+      });
+      if(!n)res.innerHTML='<li class="muted">ไม่พบเพลง ลองคำค้นอื่น</li>';
+    }catch(e){res.innerHTML='<li class="muted">ค้นหาไม่ได้ (เชื่อมต่อ iTunes ไม่สำเร็จ) ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</li>'}
+  }
+  srch.onclick=search;q.onkeydown=function(e){if(e.key==='Enter')search()};
+
+  var song=document.getElementById('song'),play=document.getElementById('play'),track=document.getElementById('track');
+  var audio=new Audio();audio.loop=true;
+  song.onchange=function(){
+    var f=song.files[0];if(!f)return;
+    if(audio.src)URL.revokeObjectURL(audio.src);
+    ytOff();audio.src=URL.createObjectURL(f);
+    track.textContent='♪ '+f.name.replace(/\.[^.]+$/,'');
+    play.disabled=false;
+    audio.play().then(function(){play.textContent='หยุด'}).catch(function(){play.textContent='เล่น'});
+    setDisc(f.name.replace(/\.[^.]+$/,''),'','');(function(){
+      var nm=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').replace(/^\d+[\s.\-]+/,'');
+      var run=function(){findLyrics({q:nm,dur:audio.duration,preview:false})};
+      if(audio.readyState>=1)setTimeout(run,0);else audio.addEventListener('loadedmetadata',run,{once:true});
+    })();
+    song.value='';
+  };
+  play.onclick=function(){
+    if(ytMode&&ytP&&ytReady){try{if(ytP.getPlayerState()===1)ytP.pauseVideo();else ytP.playVideo()}catch(e){}return}
+    if(audio.paused){audio.play();play.textContent='หยุด'}
+    else{audio.pause();play.textContent='เล่น'}
+  };
+  drawDashes();
+})();
+</script>
+</body>
+</html>
