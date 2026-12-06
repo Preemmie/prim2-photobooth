@@ -122,15 +122,7 @@ input.caption-in::placeholder{color:rgba(243,240,234,.35)}
     </div>
   </div>
 
-  <input class="caption-in" id="cap" value="" placeholder="ข้อความ / เนื้อเพลง" maxlength="90" aria-label="ข้อความใต้รูป">
-  <div class="kbar"><i id="kbar"></i></div>
-  <div class="lyc" id="lyc" hidden>
-    <button class="mini" id="lprev" aria-label="บรรทัดก่อนหน้า">◀</button>
-    <button class="mini" id="lton">เนื้อเพลง: เปิด</button>
-    <button class="mini" id="lnext" aria-label="บรรทัดถัดไป">▶</button>
-    <select class="mini" id="lsel" hidden aria-label="เลือกบรรทัดที่ได้ยินตอนนี้"></select>
-  </div>
-  <div class="dashes" id="dashes" role="group" aria-label="รูปที่ถ่ายแล้ว"></div>
+    <div class="dashes" id="dashes" role="group" aria-label="รูปที่ถ่ายแล้ว"></div>
 
   <div id="panel">
   <div class="row">
@@ -157,11 +149,6 @@ input.caption-in::placeholder{color:rgba(243,240,234,.35)}
     <button class="btn" id="srch">ค้นหาเพลง</button>
   </div>
   <ul class="results" id="results"></ul>
-  <div class="row" style="margin-top:12px">
-    <input class="caption-in" id="yturl" placeholder="วางลิงก์ YouTube เพื่อเล่นเต็มเพลง" style="margin:0;max-width:290px" aria-label="ลิงก์ YouTube">
-    <button class="btn" id="ytgo">เล่น</button>
-    <a class="btn" id="ytsearch" target="_blank" rel="noopener">ค้นใน YouTube</a>
-  </div>
   <div class="track" id="track">ค้นหาเพลงด้านบน หรือเลือกไฟล์เพลงจากเครื่อง</div>
   <div class="row" style="margin-top:14px">
     <label for="zoom" style="font-size:14px">ซูมกล้อง</label>
@@ -191,7 +178,7 @@ input.caption-in::placeholder{color:rgba(243,240,234,.35)}
 <script>
 (function(){
   var v=document.getElementById('v'),shot=document.getElementById('shot'),msg=document.getElementById('msg'),
-      cnt=document.getElementById('count'),flash=document.getElementById('flash'),cap=document.getElementById('cap'),
+      cnt=document.getElementById('count'),flash=document.getElementById('flash'),
       go=document.getElementById('go'),dl=document.getElementById('dl'),reset=document.getElementById('reset'),
       dashes=document.getElementById('dashes'),upl=document.getElementById('upl'),file=document.getElementById('file'),
       stampEl=document.getElementById('stamp');
@@ -326,195 +313,6 @@ input.caption-in::placeholder{color:rgba(243,240,234,.35)}
     img.src=url;
   }
   function todayStr(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+String(d.getFullYear()).slice(2)}
-
-  /* ---------- synced lyrics (LRCLIB) ---------- */
-  var Ly={lines:[],offset:0,on:false,i:-2,iv:null,seq:0,synced:true,base:cap.value};
-  var kbar=document.getElementById('kbar'),lyc=document.getElementById('lyc'),lton=document.getElementById('lton'),lsel=document.getElementById('lsel');
-  cap.addEventListener('input',function(){Ly.base=cap.value});
-  function enc(x){return encodeURIComponent(x||'')}
-  function norm(x){return (x||'').toLowerCase().replace(/[^a-z0-9\u0e00-\u0e7f]+/g,'')}
-  function cleanTitle(t){return (t||'').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').replace(/\s+-\s+.*$/,'').trim()}
-  function firstArtist(a){return (a||'').split(/\s*(?:,|&|\bfeat\.?\b|\bft\.?\b)\s*/i)[0].trim()}
-  function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60);return ('0'+m).slice(-2)+':'+('0'+s).slice(-2)}
-  function parseLrc(txt){
-    var out=[];
-    (txt||'').split('\n').forEach(function(raw){
-      var re=/\[(\d+):(\d+(?:\.\d+)?)\]/g,m,ts=[];
-      while((m=re.exec(raw)))ts.push(parseInt(m[1],10)*60+parseFloat(m[2]));
-      if(!ts.length)return;
-      var tx=raw.replace(/\[[^\]]*\]/g,'').trim();
-      ts.forEach(function(t){out.push({t:t,text:tx||'♪'})});
-    });
-    out.sort(function(a,b){return a.t-b.t});
-    return out;
-  }
-  async function lrcSearch(params){
-    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},9000);
-    try{
-      var r=await fetch('https://lrclib.net/api/search?'+params,{signal:ctl.signal});
-      if(!r.ok)return [];
-      return await r.json();
-    }finally{clearTimeout(to)}
-  }
-  function lyStop(clear){
-    clearInterval(Ly.iv);Ly.on=false;Ly.i=-2;kbar.style.width='0';
-    cap.value=Ly.base;
-    if(clear){Ly.lines=[];lyc.hidden=true;lsel.hidden=true}
-    lton.textContent='เนื้อเพลง: ปิด';
-  }
-  function lyStart(){
-    clearInterval(Ly.iv);Ly.on=true;Ly.i=-2;lyc.hidden=false;
-    lton.textContent='เนื้อเพลง: เปิด';
-    Ly.iv=setInterval(lyTick,100);lyTick();
-  }
-  function lyTick(){
-    var L=Ly.lines;if(!L.length||!Ly.synced)return;
-    var t=curT()+Ly.offset,i=-1;
-    for(var j=0;j<L.length;j++){if(L[j].t<=t)i=j;else break}
-    var text,a,b;
-    if(i<0){text=Ly.base;a=0;b=L[0].t}else{text=L[i].text;a=L[i].t;b=L[i+1]?L[i+1].t:a+4}
-    if(i!==Ly.i){Ly.i=i;cap.value=text}
-    var p=b>a?(t-a)/(b-a):0;p=p<0?0:p>1?1:p;
-    kbar.style.width=(p*100)+'%';
-  }
-  function lySetLine(n){
-    var L=Ly.lines;if(!L.length)return;
-    n=Math.max(0,Math.min(L.length-1,n));
-    Ly.offset=L[n].t-curT()+0.05;
-    Ly.synced=true;Ly.i=-2;
-    if(!Ly.on)lyStart();
-    lyTick();
-  }
-  function lyNudge(d){
-    if(!Ly.lines.length)return;
-    var cur=Ly.synced?(Ly.i<0?0:Ly.i):-1;
-    lySetLine(cur+d);
-  }
-  async function findLyrics(o){
-    var my=++Ly.seq;lyStop(true);
-    var st=document.getElementById('track'),base=st.textContent;
-    st.textContent=base+' · กำลังหาเนื้อเพลง…';
-    try{
-      var res=[];
-      if(o.track){
-        res=await lrcSearch('track_name='+enc(cleanTitle(o.track))+'&artist_name='+enc(firstArtist(o.artist)));
-        if(!res.length)res=await lrcSearch('q='+enc(cleanTitle(o.track)+' '+firstArtist(o.artist)));
-      }else{
-        res=await lrcSearch('q='+enc(o.q));
-        if(!res.length&&o.q2)res=await lrcSearch('q='+enc(o.q2));
-      }
-      if(my!==Ly.seq)return;
-      res=(res||[]).filter(function(r){return r&&r.syncedLyrics});
-      if(o.track){
-        var tn=norm(cleanTitle(o.track)),an=norm(firstArtist(o.artist));
-        res=res.filter(function(r){var n=norm(cleanTitle(r.trackName));return n&&tn&&(n===tn||n.indexOf(tn)>=0||tn.indexOf(n)>=0)});
-        res.forEach(function(r){var a=norm(r.artistName);r._s=((an&&a&&(a.indexOf(an)>=0||an.indexOf(a)>=0))?0:100)+(o.dur?Math.abs((r.duration||0)-o.dur):0)});
-        res.sort(function(a,b){return a._s-b._s});
-      }else if(o.dur){
-        res.sort(function(a,b){return Math.abs(a.duration-o.dur)-Math.abs(b.duration-o.dur)});
-      }
-      var lines=res.length?parseLrc(res[0].syncedLyrics):[];
-      if(!o.preview&&o.dur&&res.length&&Math.abs(res[0].duration-o.dur)>8)lines=[];
-      if(!lines.length){st.textContent=base+' · ไม่พบเนื้อเพลงที่ตรงกับเพลงนี้';return}
-      var hit=res[0];
-      Ly.lines=lines;Ly.offset=0;Ly.synced=!o.preview;
-      lsel.innerHTML='<option value="">เลือกบรรทัดที่ได้ยินตอนนี้…</option>';
-      if(o.preview){
-        lines.forEach(function(l,idx){var op=document.createElement('option');op.value=idx;op.textContent=fmt(l.t)+'  '+l.text.slice(0,34);lsel.appendChild(op)});
-      }
-      lsel.hidden=!o.preview;
-      lyStart();
-      st.textContent=base+' · เจอเนื้อเพลง: '+hit.trackName+' – '+hit.artistName+(o.preview?' · เลือกบรรทัดที่ได้ยินจากเมนูใต้ข้อความ':'');
-    }catch(e){
-      if(my===Ly.seq)st.textContent=base+' · หาเนื้อเพลงไม่ได้ (เช็กอินเทอร์เน็ต)';
-    }
-  }
-  lsel.onchange=function(){var n=parseInt(lsel.value,10);if(!isNaN(n))lySetLine(n);lsel.value=''};
-  document.getElementById('lprev').onclick=function(){lyNudge(-1)};
-  document.getElementById('lnext').onclick=function(){lyNudge(1)};
-  lton.onclick=function(){
-    if(Ly.on){clearInterval(Ly.iv);Ly.on=false;Ly.i=-2;kbar.style.width='0';cap.value=Ly.base;lton.textContent='เนื้อเพลง: ปิด'}
-    else if(Ly.lines.length)lyStart();
-  };
-
-  /* ---------- YouTube full-length playback ---------- */
-  var ytP=null,ytReady=false,ytMode=false,ytApiLoading=false,ytPending=null,ytId='',ytMetaFor='';
-  function curT(){
-    if(ytMode&&ytP&&ytReady){try{return ytP.getCurrentTime()||0}catch(e){}}
-    return audio.currentTime;
-  }
-  function trackMsg(m){document.getElementById('track').textContent=m}
-  function ytOff(){ytMode=false;try{if(ytP&&ytReady)ytP.pauseVideo()}catch(e){}}
-  function parseYtId(u){
-    u=(u||'').trim();
-    var m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
-    if(m)return m[1];
-    return /^[A-Za-z0-9_-]{11}$/.test(u)?u:null;
-  }
-  function ytClean(title,author){
-    var t=(title||'')
-      .replace(/[\(\[【『「][^\)\]】』」]*(official|mv|m\/v|music video|lyric|audio|video|visualizer|hd|4k|เอ็มวี|เนื้อเพลง)[^\)\]】』」]*[\)\]】』」]/ig,'')
-      .replace(/\b(official\s*(music\s*)?(video|audio|mv)|lyrics?\s*video|mv)\b/ig,'')
-      .replace(/\s{2,}/g,' ').trim();
-    var artist=(author||'').replace(/\s*-\s*topic$/i,'').replace(/vevo$/i,'').trim();
-    var title2=t,parts=t.split(/\s+[-–—|]\s+/);
-    if(parts.length>=2){artist=parts[0].trim();title2=parts.slice(1).join(' ').trim()}
-    title2=title2.replace(/["“”]/g,'').trim();
-    return {title:title2,artist:artist,q:(artist+' '+title2).trim(),q2:title2};
-  }
-  function ytLoadApi(cb){
-    if(window.YT&&YT.Player){cb();return}
-    ytPending=cb;
-    if(ytApiLoading)return;
-    ytApiLoading=true;
-    window.onYouTubeIframeAPIReady=function(){var f=ytPending;ytPending=null;if(f)f()};
-    var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
-    sc.onerror=function(){ytApiLoading=false;trackMsg('โหลดตัวเล่น YouTube ไม่ได้ (เช็กอินเทอร์เน็ต)')};
-    document.head.appendChild(sc);
-  }
-  function ytMeta(){
-    try{
-      var d=ytP.getVideoData(),dur=ytP.getDuration(),c=ytClean(d.title,d.author);
-      setDisc(c.title||d.title,c.artist,'https://i.ytimg.com/vi/'+ytId+'/mqdefault.jpg');
-      trackMsg('♪ '+(d.title||'YouTube'));
-      findLyrics({q:c.q,q2:c.q2,dur:dur,preview:false});
-    }catch(e){}
-  }
-  function ytState(e){
-    var st=e.data;
-    if(st===1){
-      play.textContent='หยุด';play.disabled=false;
-      if(ytMetaFor!==ytId){ytMetaFor=ytId;ytMeta()}
-    }else if(st===2){play.textContent='เล่น'}
-    else if(st===0){try{ytP.seekTo(0);ytP.playVideo()}catch(x){}}
-  }
-  function ytStart(id){
-    audio.pause();ytMode=true;ytId=id;ytMetaFor='';
-    trackMsg('กำลังโหลดเพลงจาก YouTube…');
-    ytLoadApi(function(){
-      if(!ytP){
-        var host=document.createElement('div');host.id='ytbox';
-        var inner=document.createElement('div');inner.id='ytp';host.appendChild(inner);document.body.appendChild(host);
-        var pv={autoplay:1,playsinline:1,controls:0,rel:0};
-        if(location.protocol.indexOf('http')===0)pv.origin=location.origin;
-        ytP=new YT.Player('ytp',{width:320,height:200,videoId:id,playerVars:pv,events:{
-          onReady:function(e){ytReady=true;e.target.playVideo()},
-          onStateChange:ytState,
-          onError:function(e){trackMsg('เล่นวิดีโอนี้ไม่ได้ (รหัส '+e.data+') ถ้าเปิดจากไฟล์ในเครื่อง ให้ใช้ลิงก์ Vercel หรือลองลิงก์อื่น')}
-        }});
-      }else{ytP.loadVideoById(id)}
-    });
-  }
-  var yturl=document.getElementById('yturl'),ytsearch=document.getElementById('ytsearch');
-  function ytGo(){
-    var id=parseYtId(yturl.value);
-    if(!id){trackMsg('ลิงก์ YouTube ไม่ถูกต้อง ลองคัดลอกลิงก์จากแถบที่อยู่ใหม่');return}
-    ytStart(id);
-  }
-  document.getElementById('ytgo').onclick=ytGo;
-  yturl.onkeydown=function(e){if(e.key==='Enter')ytGo()};
-  function ytLink(){ytsearch.href='https://www.youtube.com/results?search_query='+encodeURIComponent((document.getElementById('q').value||'').trim())}
-  ytsearch.onclick=ytLink;ytLink();
 
   /* ---------- video export ---------- */
   function pickMime(){
@@ -718,7 +516,7 @@ input.caption-in::placeholder{color:rgba(243,240,234,.35)}
         var li=document.createElement('li'),b=document.createElement('button');
         b.className='song';b.textContent=x.trackName+' – '+x.artistName;
         b.onclick=function(){
-          ytOff();audio.src=x.previewUrl;setDisc(x.trackName,x.artistName,x.artworkUrl100);setTimeout(function(){findLyrics({track:x.trackName,artist:x.artistName,dur:(x.trackTimeMillis||0)/1000,preview:true})},0);track.textContent='♪ '+x.trackName+' – '+x.artistName+' (ตัวอย่าง 30 วินาที เล่นวน)';
+          audio.src=x.previewUrl;setDisc(x.trackName,x.artistName,x.artworkUrl100);track.textContent='♪ '+x.trackName+' – '+x.artistName+' (ตัวอย่าง 30 วินาที เล่นวน)';
           play.disabled=false;
           audio.play().then(function(){play.textContent='หยุด'}).catch(function(){play.textContent='เล่น'});
         };
@@ -734,19 +532,13 @@ input.caption-in::placeholder{color:rgba(243,240,234,.35)}
   song.onchange=function(){
     var f=song.files[0];if(!f)return;
     if(audio.src)URL.revokeObjectURL(audio.src);
-    ytOff();audio.src=URL.createObjectURL(f);
+    audio.src=URL.createObjectURL(f);
     track.textContent='♪ '+f.name.replace(/\.[^.]+$/,'');
     play.disabled=false;
     audio.play().then(function(){play.textContent='หยุด'}).catch(function(){play.textContent='เล่น'});
-    setDisc(f.name.replace(/\.[^.]+$/,''),'','');(function(){
-      var nm=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').replace(/^\d+[\s.\-]+/,'');
-      var run=function(){findLyrics({q:nm,dur:audio.duration,preview:false})};
-      if(audio.readyState>=1)setTimeout(run,0);else audio.addEventListener('loadedmetadata',run,{once:true});
-    })();
-    song.value='';
+    setDisc(f.name.replace(/\.[^.]+$/,''),'','');song.value='';
   };
   play.onclick=function(){
-    if(ytMode&&ytP&&ytReady){try{if(ytP.getPlayerState()===1)ytP.pauseVideo();else ytP.playVideo()}catch(e){}return}
     if(audio.paused){audio.play();play.textContent='หยุด'}
     else{audio.pause();play.textContent='เล่น'}
   };
